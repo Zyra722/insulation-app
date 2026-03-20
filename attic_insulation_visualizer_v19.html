@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Insulation Visualizer" />
+  <meta name="theme-color" content="#08111f" />
+  <title>Attic Insulation Visualizer</title>
+  <style>
+    :root{
+      --bg:#f2f6fb;
+      --panel:rgba(255,255,255,.8);
+      --panel-strong:rgba(255,255,255,.9);
+      --panel-border:rgba(15,23,42,.08);
+      --text:#0f172a;
+      --muted:#5d6a80;
+      --subtle:#8391a8;
+      --shadow:0 18px 50px rgba(20,30,55,.12);
+      --shadow-soft:0 10px 28px rgba(20,30,55,.08);
+      --accent:#4b79ff;
+      --accent-soft:rgba(75,121,255,.08);
+      --red:#ff1d15;
+      --amber:#e5c400;
+      --green:#00c81b;
+      --track:linear-gradient(180deg,
+        #00c81b 0%,
+        #00c81b 38.64%,
+        #e5c400 38.65%,
+        #e5c400 69.31%,
+        #ff1d15 69.32%,
+        #ff1d15 100%);
+      --bg-orb-1: radial-gradient(circle at 10% 8%, rgba(122,162,255,0.18), transparent 32%);
+      --bg-orb-2: radial-gradient(circle at 90% 14%, rgba(57,180,107,0.14), transparent 26%);
+      --bg-orb-3: radial-gradient(circle at 82% 86%, rgba(240,195,79,0.16), transparent 28%);
+    }
+
+    [data-theme="dark"]{
+      --bg:#07111f;
+      --panel:rgba(10,18,33,.78);
+      --panel-strong:rgba(10,18,33,.9);
+      --panel-border:rgba(255,255,255,.08);
+      --text:#edf4ff;
+      --muted:#b3bfd4;
+      --subtle:#7f8da8;
+      --shadow:0 18px 50px rgba(0,0,0,.35);
+      --shadow-soft:0 10px 28px rgba(0,0,0,.28);
+      --accent:#8cafef;
+      --accent-soft:rgba(140,175,239,.12);
+      --bg-orb-1: radial-gradient(circle at 10% 8%, rgba(122,162,255,0.12), transparent 34%);
+      --bg-orb-2: radial-gradient(circle at 90% 14%, rgba(57,180,107,0.10), transparent 28%);
+      --bg-orb-3: radial-gradient(circle at 82% 86%, rgba(240,195,79,0.12), transparent 30%);
+    }
+
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;width:100%;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);touch-action:manipulation}
+    body{background-image:var(--bg-orb-1),var(--bg-orb-2),var(--bg-orb-3),linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0));transition:background-color .24s ease,color .24s ease}
+
+    .shell{height:100dvh;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;justify-content:center;align-items:stretch}
+    .app{width:min(1180px,100%);height:100%;background:var(--panel);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--panel-border);border-radius:30px;box-shadow:var(--shadow);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;position:relative;isolation:isolate}
+    .app::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.10),transparent 18%),linear-gradient(180deg,transparent,rgba(255,255,255,.02))}
+
+    .topbar{padding:clamp(20px,2.7vw,30px) clamp(24px,3.2vw,36px) clamp(18px,2.2vw,22px);display:flex;align-items:flex-start;justify-content:space-between;gap:18px;border-bottom:1px solid var(--panel-border);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0))}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--accent-soft);border:1px solid rgba(75,121,255,.14);color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:12px;white-space:nowrap}
+    .title{margin:0;font-size:clamp(44px,5.4vw,64px);line-height:1.01;letter-spacing:-.05em;font-weight:800}
+    .subtitle{margin:12px 0 0;max-width:100%;color:var(--muted);font-size:clamp(21px,2vw,25px);line-height:1.22;white-space:nowrap}
+    .controls{display:flex;gap:12px;flex-wrap:nowrap;justify-content:flex-end}
+    .btn{appearance:none;border:1px solid var(--panel-border);background:var(--panel-strong);color:var(--text);padding:12px 16px;border-radius:16px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:10px;box-shadow:var(--shadow-soft)}
+    .btn svg{width:16px;height:16px}
+
+    .main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,2.2vw,28px);padding:clamp(20px,2.2vw,28px) clamp(24px,3.2vw,36px);align-items:stretch}
+    .card{background:var(--panel-strong);border:1px solid var(--panel-border);border-radius:28px;box-shadow:var(--shadow-soft);overflow:hidden;min-width:0}
+
+    .gauge-card{padding:clamp(22px,2.3vw,28px);display:grid;grid-template-rows:auto 1fr auto;gap:22px;min-height:0;height:100%}
+    .section-label{margin:0;color:var(--subtle);font-size:15px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+
+    .depth-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .depth-main{display:grid;gap:14px;width:min(100%,460px)}
+    .current-depth{margin:0;font-size:clamp(64px,6.4vw,92px);font-weight:800;letter-spacing:-.055em;line-height:.88;display:flex;align-items:baseline;flex-wrap:wrap;gap:0}
+    .current-depth small{font-size:.36em;font-weight:700;color:var(--muted);letter-spacing:-.02em;margin-left:.18em;position:relative;top:-.02em}.depth-dot{display:inline-block;margin:0 .04em}.depth-dec{display:inline-block}
+    .metric-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:2px;align-items:stretch;width:100%}
+    .metric-row > *{min-width:0;width:100%}
+    .metric-pill{display:grid;grid-auto-flow:column;align-items:center;justify-content:stretch;gap:10px;padding:12px 16px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--panel-border);min-width:0;overflow:hidden;height:56px;min-height:56px;max-height:56px}
+    .metric-pill .label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);white-space:nowrap;flex:0 0 auto}
+    .metric-pill .value{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--text);white-space:nowrap;text-align:center;min-width:0}
+    .metric-pill.action{appearance:none;cursor:pointer;transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;background:linear-gradient(180deg,#2f63ff,#58a2ff);border-color:rgba(75,121,255,.48);box-shadow:0 10px 22px rgba(47,99,255,.22)}
+    .metric-pill.action:hover,.metric-pill.action:active{transform:translateY(-1px);box-shadow:0 14px 26px rgba(47,99,255,.18)}
+    .metric-pill.action{display:flex;align-items:center;justify-content:center}
+    .metric-pill.action .label,.metric-pill.action .value{color:#f7fbff}
+    .metric-pill.action .label{display:none}
+    .metric-pill.action .value{font-size:20px;letter-spacing:-.02em;text-align:center;width:100%;display:flex;align-items:center;justify-content:center}
+    .metric-pill.approx-pill{grid-template-columns:58px minmax(0,1fr)}
+    .metric-pill.approx-pill .label{width:auto;text-align:left}
+    .metric-pill.approx-pill .value{width:auto;text-align:center;justify-self:center}
+    .metric-pill.needed-pill{grid-template-columns:62px minmax(0,1fr)}
+    .metric-pill.needed-pill .label{width:auto;text-align:left}
+    .metric-pill.needed-pill .value{width:auto;font-size:17px;text-align:center;justify-self:center}
+
+    .metric-pill.compact .value{font-size:20px}
+    .metric-pill.needed-pill .value{font-size:18px}
+    .metric-pill.needed-pill.is-check{grid-template-columns:1fr;background:rgba(57,180,107,.14);border-color:rgba(57,180,107,.24);height:56px;min-height:56px;max-height:56px}
+    .metric-pill.needed-pill.is-check .label{display:none}
+    .metric-pill.needed-pill.is-check .value{text-align:center;font-size:0;width:100%;display:flex;align-items:center;justify-content:center}
+    .checkmark-icon{width:34px;height:34px;display:block;color:var(--green);filter:drop-shadow(0 1px 0 rgba(255,255,255,.12))}
+
+.mini-copy{margin:0;color:var(--muted);display:none}
+
+    .gauge-wrap{flex:1;min-height:0;height:100%;display:grid;grid-template-columns:74px minmax(0,1fr) 122px;gap:14px;align-items:stretch}
+    .tick-column,.anchor-column{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:0;height:100%;padding:4px 0}
+    .tick{display:flex;align-items:center;gap:0;color:var(--muted);font-size:26px;font-weight:800;white-space:nowrap}
+    .tick::after{display:none}
+    .anchor-mark{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;align-items:center;justify-content:flex-start;color:var(--text)}
+    .anchor-mark .anchor-pill{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:112px;height:50px;padding:0 18px 0 28px;font-size:24px;font-weight:900;letter-spacing:.04em;color:#f7fbff;background:linear-gradient(180deg,rgba(36,48,71,.92),rgba(66,76,96,.92));clip-path:polygon(0 50%,20px 0,100% 0,100% 100%,20px 100%);box-shadow:0 12px 22px rgba(0,0,0,.18)}
+    [data-theme="light"] .anchor-mark .anchor-pill{color:#ffffff}
+    .anchor-mark.ideal .anchor-pill{background:linear-gradient(180deg,#2f63ff,#58a2ff);color:#f7fbff;box-shadow:0 14px 28px rgba(47,99,255,.24)}
+    .track-shell{position:relative;min-height:0;height:100%;align-self:stretch;border-radius:38px;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid var(--panel-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+    .track{position:relative;height:100%;min-height:100%;border-radius:30px;background:var(--track);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);touch-action:none;user-select:none;-webkit-user-select:none}
+    .track::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 40%,rgba(0,0,0,.08)),repeating-linear-gradient(to bottom,rgba(255,255,255,.15) 0,rgba(255,255,255,.15) 1px,transparent 1px,transparent calc(100% / 22));opacity:.95}
+
+    [data-theme="light"] .track-shell{
+      background:linear-gradient(180deg,rgba(215,224,237,.92),rgba(244,248,252,.98));
+      border-color:rgba(15,23,42,.10);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.95),
+        inset 0 -1px 0 rgba(15,23,42,.04),
+        0 14px 28px rgba(20,30,55,.10);
+    }
+    [data-theme="light"] .track{
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.30),
+        0 1px 0 rgba(255,255,255,.65);
+    }
+    .microticks{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc((100% / 44) - 1px),rgba(255,255,255,.14) calc((100% / 44) - 1px),rgba(255,255,255,.14) calc(100% / 44));opacity:.38;mix-blend-mode:screen}
+
+
+    .handle{position:absolute;left:50%;transform:translate(-50%,-50%);width:134%;height:0;pointer-events:none;z-index:4}
+    .handle-line{position:absolute;left:0;right:0;top:-1.5px;height:3px;border-radius:999px;background:rgba(255,255,255,.97);box-shadow:0 0 0 2px rgba(15,23,42,.12),0 8px 16px rgba(15,23,42,.18)}
+    .handle-knob{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(239,244,251,.94));border:1px solid rgba(15,23,42,.12);box-shadow:0 18px 30px rgba(15,23,42,.18), inset 0 1px 0 rgba(255,255,255,.9);display:grid;place-items:center}
+    .handle-knob span{width:24px;height:24px;border-radius:999px;background:linear-gradient(180deg,#0f172a,#253249);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);position:relative}
+    .handle-knob span::before,.handle-knob span::after{content:"";position:absolute;top:50%;width:7px;height:2px;background:rgba(255,255,255,.82);border-radius:999px;transform:translateY(-50%)}
+    .handle-knob span::before{left:4px}.handle-knob span::after{right:4px}
+
+    .info-card{padding:clamp(22px,2.3vw,28px);display:grid;grid-template-rows:auto auto 1fr;gap:18px;min-height:0;height:100%}
+    .status-chip-row{display:grid;grid-template-columns:1fr auto;align-items:start;gap:12px;flex-wrap:nowrap}
+    .status-chip{display:inline-flex;align-items:center;gap:10px;padding:15px 20px;border-radius:999px;font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid transparent;white-space:nowrap}
+    .status-chip.red{background:rgba(230,90,79,.12);color:var(--red);border-color:rgba(230,90,79,.20)}
+    .status-chip.amber{background:rgba(240,195,79,.14);color:#b47e00;border-color:rgba(240,195,79,.24)}
+    .status-chip.green{background:rgba(57,180,107,.14);color:var(--green);border-color:rgba(57,180,107,.24)}
+    .status-chip.compact-long{font-size:13px;padding:14px 16px;letter-spacing:.07em}
+    [data-theme="dark"] .status-chip.amber{color:#ffd67e}
+    .status-title{margin:0;min-height:138px;font-size:clamp(48px,5.2vw,70px);line-height:.90;letter-spacing:-.06em;font-weight:800;text-wrap:balance;max-width:100%;display:flex;align-items:flex-start}
+
+    .impact-panel{--impact-tint:rgba(255,255,255,.08);--impact-border:var(--panel-border);--impact-accent:var(--muted);border-radius:24px;border:1px solid var(--impact-border);background:linear-gradient(180deg,var(--impact-tint),rgba(255,255,255,.028));padding:26px 26px 28px;display:grid;grid-template-rows:auto 1fr;align-content:stretch;min-height:100%;flex:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);width:100%;justify-self:stretch}
+    .impact-lead{margin:0 0 20px;color:var(--impact-accent);font-size:26px;line-height:1.5;padding-bottom:18px;border-bottom:1px solid var(--panel-border);font-weight:600}
+    .bullets{list-style:none;padding:8px 0 0;margin:0;display:grid;gap:0;align-content:space-between;min-height:100%}
+    .bullets li{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;color:var(--text);font-size:26px;line-height:1.36;font-weight:800}
+    .bullets li::before{content:"";width:11px;height:11px;border-radius:999px;margin-top:.4em;background:currentColor;opacity:.95;box-shadow:0 0 0 5px rgba(255,255,255,.05)}
+
+    .bottom-mini{display:none}
+    .mini-box{padding:10px 12px;border-radius:16px;border:1px solid var(--panel-border);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
+    .mini-box .label{display:block;margin-bottom:6px;color:var(--subtle);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .mini-box .value{display:block;color:var(--text);font-size:21px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .footer-note{display:none}
+
+    .bottombar{display:none}
+    .legend{display:inline-flex;align-items:center;gap:24px;flex-wrap:nowrap;justify-content:space-between;width:100%}
+    .gauge-legend{margin-top:auto;padding-top:10px;display:flex;align-items:center;justify-content:space-between;width:100%;position:relative;z-index:2}
+    .legend-item{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:var(--muted);font-size:18px}
+    .swatch{width:14px;height:14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+    .swatch.red{background:var(--red)} .swatch.amber{background:var(--amber)} .swatch.green{background:var(--green)}
+
+    @media (max-width:980px){
+      .subtitle{font-size:clamp(16px,1.8vw,20px);max-width:100%;white-space:nowrap}
+      .current-depth{font-size:clamp(50px,5.3vw,70px)}
+      .main{grid-template-columns:minmax(360px,500px) minmax(320px,1fr)}
+      .status-title{font-size:clamp(34px,4vw,46px);min-height:116px}
+    }
+    @media (max-width:820px){
+      .title{font-size:clamp(30px,4.2vw,44px)}
+      .subtitle{font-size:15px;max-width:100%;white-space:nowrap}
+      .tick{font-size:15px}
+      .anchor-mark{font-size:13px}
+      .impact-lead{font-size:22px}
+      .bullets li{font-size:23px}
+      .app{border-radius:22px}
+      .main{grid-template-columns:50% 50%;gap:14px}
+      .gauge-wrap{grid-template-columns:50px 1fr 82px;gap:8px;min-height:500px}
+      .anchor-mark .anchor-pill{font-size:11px;min-width:58px;height:28px;padding:0 8px 0 13px}
+      .handle-knob{width:54px;height:54px}
+      .bottom-mini{display:none}
+    }
+    @media (max-width:700px) and (orientation:portrait){
+      .title{font-size:clamp(24px,5.6vw,34px)}
+      .subtitle{font-size:13px;line-height:1.25;max-width:100%;white-space:nowrap}
+      .section-label{font-size:11px}
+      .tick{font-size:11px}
+      .anchor-mark .anchor-pill{font-size:11px;min-width:58px;height:28px;padding:0 8px 0 13px}
+      .impact-lead,.bullets li{font-size:14px}
+      .current-depth{font-size:clamp(40px,8vw,52px)}
+      .metric-pill .value{font-size:16px}
+      .mini-copy{display:none}
+      .shell{padding:10px}
+      .app{border-radius:20px}
+      .topbar{padding:16px 16px 12px;gap:12px}
+      .main{padding:14px 16px;gap:12px;grid-template-columns:50% 50%}
+      .bottombar{padding:10px 16px max(12px,env(safe-area-inset-bottom));font-size:11px}
+      .eyebrow{padding:6px 10px;margin-bottom:10px;font-size:11px}
+      .title{font-size:clamp(18px,4vw,26px)}
+      .subtitle{font-size:11px;margin-top:8px;white-space:nowrap}
+      .controls{gap:8px}
+      .btn{padding:10px 12px;border-radius:14px;font-size:12px}
+      .gauge-card,.info-card{padding:14px;border-radius:22px}
+      .current-depth{font-size:clamp(28px,6vw,40px)}
+      .metric-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .metric-pill{padding:9px 10px;border-radius:14px}
+      .metric-pill .label{font-size:10px}
+      .metric-pill .value{font-size:14px}
+      .mini-copy{font-size:12px}
+      .gauge-wrap{grid-template-columns:34px 1fr 72px;gap:6px;min-height:360px}
+      .tick{font-size:10px;gap:5px}
+            .anchor-mark .anchor-pill{font-size:9px;min-width:48px;height:24px;padding:0 6px 0 10px}
+      .recommended-tag{font-size:9px;padding:6px 8px}
+      .status-title{font-size:clamp(24px,5vw,34px);min-height:84px}
+      .impact-lead{font-size:15px}
+      .bullets li{font-size:15px}
+      .handle-knob{width:44px;height:44px}
+      .handle-knob span{width:18px;height:18px}
+      .bottom-mini{display:none}
+      .mini-box{padding:10px 10px}
+      .mini-box .label{font-size:9px}
+      .mini-box .value{font-size:13px}
+    }
+    @media (orientation:landscape) and (max-height:700px){
+      .topbar{padding-top:14px;padding-bottom:12px}
+      .main{padding-top:12px;padding-bottom:12px}
+      .status-title{font-size:clamp(28px,3vw,38px);min-height:96px}
+      .impact-lead,.bullets li{font-size:13px}
+      .current-depth{font-size:clamp(30px,4vw,48px)}
+      .handle-knob{width:54px;height:54px}
+      .bottombar{padding-top:10px;font-size:11px}
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="shell">
+    <main class="app" role="application" aria-label="Attic insulation visualizer">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">Interactive insulation guide</div>
+          <h1 class="title">Attic Insulation Visualizer</h1>
+          <p class="subtitle">See where your attic stands now — and where comfort, savings, and protection really begin.</p>
+        </div>
+        <div class="controls">
+          <button class="btn" id="themeToggle" type="button" aria-label="Toggle theme">
+            <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3c0 .28 0 .56.02.83A7 7 0 0 0 20.17 12c.27.01.55.01.83 0Z"></path></svg>
+            <span id="themeLabel">Dark mode</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="main">
+        <section class="card gauge-card" aria-labelledby="gaugeHeading">
+          <div class="depth-top">
+            <div class="depth-main">
+              <p class="section-label" id="gaugeHeading">Measured depth</p>
+              <p class="current-depth" id="depthValue">6.8 <small>inches</small></p>
+              <div class="metric-row">
+                <div class="metric-pill compact approx-pill"><span class="label">Approx.</span><span class="value" id="rInline">R-19</span></div>
+                <div class="metric-pill compact needed-pill" id="neededPill"><span class="label">Needed</span><span class="value" id="gapInline">~10.5 in</span></div>
+                <button class="metric-pill action" id="jumpTarget" type="button" aria-label="Jump to ideal range"><span class="value">Show Ideal</span></button>
+              </div>
+            </div>
+          </div>
+          
+          
+          <div class="gauge-wrap">
+            <div class="tick-column" id="tickColumn" aria-hidden="true"></div>
+            <div class="track-shell">
+              <div class="track" id="track" role="slider" aria-label="Insulation depth from 0 to 22 inches" aria-valuemin="0" aria-valuemax="22" aria-valuenow="6.8" aria-orientation="vertical" tabindex="0">
+                <div class="microticks" aria-hidden="true"></div>
+                <div class="handle" id="handle">
+                  <div class="handle-line"></div>
+                  <div class="handle-knob"><span></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="anchor-column" id="anchorColumn" aria-hidden="true"></div>
+          </div>
+
+          <div class="legend gauge-legend" aria-hidden="true">
+            <span class="legend-item"><span class="swatch red"></span>Low</span>
+            <span class="legend-item"><span class="swatch amber"></span>Moderate</span>
+            <span class="legend-item"><span class="swatch green"></span>Recommended</span>
+          </div>
+        </section>
+
+        <section class="card info-card" aria-live="polite">
+          <div class="status-chip-row">
+            <p class="section-label">Assessment</p>
+            <div class="status-chip red" id="statusChip">High energy loss</div>
+          </div>
+
+          <h2 class="status-title" id="statusTitle">Under-Insulated Attic</h2>
+
+          <section class="impact-panel">
+            <p class="impact-lead" id="impactLead">This attic is allowing too much conditioned air to escape and too much outside heat to push back in.</p>
+            <ul class="bullets" id="bullets"></ul>
+          </section>
+
+        </section>
+      </section>
+
+      <footer class="bottombar">
+        <div class="legend" aria-hidden="true">
+          <span class="legend-item"><span class="swatch red"></span>Low</span>
+          <span class="legend-item"><span class="swatch amber"></span>Moderate</span>
+          <span class="legend-item"><span class="swatch green"></span>Recommended</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const MAX_INCHES = 22;
+    const DEFAULT_INCHES = 6.75;
+    const IDEAL_INCHES = 17.25;
+    const TARGET_MIN = 17.25;
+    const TARGET_MAX = 20.5;
+
+    const anchors = [
+      { inches: 0, r: 0, label: '' },
+      { inches: 3.25, r: 10, label: 'R-10' },
+      { inches: 6.75, r: 19, label: 'R-19' },
+      { inches: 10.5, r: 30, label: 'R-30' },
+      { inches: 13.5, r: 38, label: 'R-38' },
+      { inches: 17.25, r: 49, label: 'R-49' },
+      { inches: 20.5, r: 60, label: 'R-60' },
+      { inches: 22, r: 64, label: '' }
+    ];
+
+    const tiers = [
+      {
+        min: 0, max: 4,
+        chip: 'Major energy loss',
+        chipClass: 'red',
+        title: 'Extremely Low Insulation',
+        lead: 'This attic is wasting energy fast, which is driving up utility bills and making the home uncomfortable.',
+        bullets: [
+          'Money is being wasted on heating and cooling',
+          'Rooms can feel very hot in summer and very cold in winter',
+          'The system has to run harder just to keep up',
+          'Comfort drops quickly during extreme weather',
+          'Extra strain can wear the system down sooner'
+        ]
+      },
+      {
+        min: 4, max: 7,
+        chip: 'High energy loss',
+        chipClass: 'red',
+        title: 'Under-Insulated Attic',
+        lead: 'This attic is still wasting a large amount of energy, costing money and reducing comfort.',
+        bullets: [
+          'Higher utility bills than the home should have',
+          'Rooms may feel uneven from one area to another',
+          'The system runs longer and more often',
+          'Comfort still drops during hot and cold weather',
+          'Ongoing strain adds wear to the equipment'
+        ]
+      },
+      {
+        min: 7, max: 11,
+        chip: 'Savings left on the table',
+        chipClass: 'amber',
+        title: 'Below Optimal Performance',
+        lead: 'This attic is still wasting energy and money, even if it may not feel as extreme.',
+        bullets: [
+          'Money is still being lost on unnecessary energy use',
+          'Some rooms may still feel off during peak seasons',
+          'The system is still working harder than it should',
+          'Comfort is not fully consistent throughout the home',
+          'You are not getting the full value out of your system'
+        ]
+      },
+      {
+        min: 11, max: 14,
+        chip: 'Close, but not ideal',
+        chipClass: 'amber',
+        title: 'Near Recommended Minimum',
+        lead: 'This attic is close, but it is still leaving money on the table and not fully delivering comfort.',
+        bullets: [
+          'Still spending more on energy than necessary',
+          'Comfort is improved, but not fully consistent',
+          'The system is working less, but not optimized',
+          'Some seasonal discomfort can still be noticeable',
+          'A small upgrade can unlock much better performance'
+        ]
+      },
+      {
+        min: 14, max: 18,
+        chip: 'Ideal target zone',
+        chipClass: 'green',
+        title: 'Optimal Comfort & Efficiency',
+        lead: 'This is the sweet spot — where comfort improves significantly and energy waste is minimized.',
+        bullets: [
+          'Strong reduction in wasted energy and utility costs',
+          'Rooms stay more consistent throughout the year',
+          'The system runs more efficiently with less strain',
+          'Maximizes savings for the level of investment',
+          'Helps protect long-term system life'
+        ]
+      },
+      {
+        min: 18, max: 22.01,
+        chip: 'Maximum thermal performance',
+        chipClass: 'green',
+        title: 'Maximum Insulation Level',
+        lead: 'This is the highest level shown, delivering maximum comfort and the lowest possible energy loss.',
+        bullets: [
+          'Lowest energy waste across all levels shown',
+          'Maximum comfort protection during extreme weather',
+          'The system experiences the least amount of strain',
+          'Temperatures stay very stable throughout the home',
+          'Above what most standard installs typically reach'
+        ]
+      }
+    ];
+
+    const track = document.getElementById('track');
+    const handle = document.getElementById('handle');
+    const depthValue = document.getElementById('depthValue');
+    const rInline = document.getElementById('rInline');
+    const gapInline = document.getElementById('gapInline');
+    const neededPill = document.getElementById('neededPill');
+    const statusTitle = document.getElementById('statusTitle');
+    const statusChip = document.getElementById('statusChip');
+    const impactLead = document.getElementById('impactLead');
+    const bullets = document.getElementById('bullets');
+    const impactPanel = document.querySelector('.impact-panel');
+    const tickColumn = document.getElementById('tickColumn');
+    const anchorColumn = document.getElementById('anchorColumn');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeLabel = document.getElementById('themeLabel');
+    const themeIcon = document.getElementById('themeIcon');
+    const jumpTarget = document.getElementById('jumpTarget');
+
+    let currentInches = DEFAULT_INCHES;
+    let activePointerId = null;
+
+    const clamp = (num, min, max) => Math.min(max, Math.max(min, num));
+    const roundToTenth = value => Math.round(value * 10) / 10;
+    const inchesToPercent = inches => clamp(inches / MAX_INCHES, 0, 1);
+    const percentToInches = percent => clamp(percent * MAX_INCHES, 0, MAX_INCHES);
+
+    function interpolateR(inches){
+      for(let i = 0; i < anchors.length - 1; i++){
+        const a = anchors[i], b = anchors[i + 1];
+        if(inches >= a.inches && inches <= b.inches){
+          const t = (inches - a.inches) / (b.inches - a.inches || 1);
+          return a.r + (b.r - a.r) * t;
+        }
+      }
+      return anchors[anchors.length - 1].r;
+    }
+
+    function tierFor(inches){
+      return tiers.find(t => inches >= t.min && inches < t.max) || tiers[tiers.length - 1];
+    }
+
+    const formatApproxR = r => `R-${Math.round(r)}`;
+
+    function formatDepthMarkup(value){
+      const fixed = roundToTenth(value).toFixed(1);
+      const [whole, dec] = fixed.split('.');
+      return `<span class="depth-int">${whole}</span><span class="depth-dot">.</span><span class="depth-dec">${dec}</span> <small>inches</small>`;
+    }
+
+    function setHandleFromInches(inches){
+      currentInches = clamp(inches, 0, MAX_INCHES);
+      const pct = inchesToPercent(currentInches);
+      const y = (1 - pct) * track.clientHeight;
+      handle.style.top = `${y}px`;
+      track.setAttribute('aria-valuenow', currentInches.toFixed(1));
+      track.setAttribute('aria-valuetext', `${currentInches.toFixed(1)} inches`);
+      updateReadout();
+    }
+
+
+    function updateReadout(){
+      const tier = tierFor(currentInches);
+      const r = interpolateR(currentInches);
+      const gap = currentInches >= IDEAL_INCHES ? 0 : roundToTenth(IDEAL_INCHES - currentInches);
+      const rText = formatApproxR(r);
+
+      depthValue.innerHTML = formatDepthMarkup(currentInches);
+      rInline.textContent = rText;
+      if (gap > 0) {
+        neededPill.classList.remove('is-check');
+        gapInline.textContent = `${gap.toFixed(1)} in`;
+      } else {
+        neededPill.classList.add('is-check');
+        gapInline.innerHTML = `<svg class="checkmark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Ideal target reached"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>`;
+      }
+      statusTitle.textContent = tier.title;
+      impactLead.textContent = tier.lead;
+      statusChip.textContent = tier.chip;
+      statusChip.className = `status-chip ${tier.chipClass}`;
+      if (tier.chip === 'Maximum thermal performance') {
+        statusChip.classList.add('compact-long');
+      }
+      const tintMap = {
+        red: ['rgba(230,90,79,.16)', 'rgba(230,90,79,.28)', 'var(--red)'],
+        amber: ['rgba(240,195,79,.17)', 'rgba(240,195,79,.30)', document.body.dataset.theme === 'dark' ? '#ffd67e' : '#b47e00'],
+        green: ['rgba(57,180,107,.16)', 'rgba(57,180,107,.28)', 'var(--green)']
+      };
+      const [tint, border, accent] = tintMap[tier.chipClass] || ['rgba(255,255,255,.08)', 'var(--panel-border)', 'var(--muted)'];
+      impactPanel.style.setProperty('--impact-tint', tint);
+      impactPanel.style.setProperty('--impact-border', border);
+      impactPanel.style.setProperty('--impact-accent', accent);
+      bullets.innerHTML = tier.bullets.map(item => `<li>${item}</li>`).join('');
+    }
+
+    function yToInches(clientY){
+      const rect = track.getBoundingClientRect();
+      const y = clamp(clientY - rect.top, 0, rect.height);
+      const percent = 1 - (y / rect.height);
+      return roundToTenth(percentToInches(percent));
+    }
+
+    function onPointerDown(event){
+      activePointerId = event.pointerId;
+      track.setPointerCapture(activePointerId);
+      setHandleFromInches(yToInches(event.clientY));
+    }
+    function onPointerMove(event){
+      if(activePointerId !== event.pointerId) return;
+      setHandleFromInches(yToInches(event.clientY));
+    }
+    function onPointerUp(event){
+      if(activePointerId === event.pointerId){
+        try{ track.releasePointerCapture(activePointerId); }catch(e){}
+        activePointerId = null;
+      }
+    }
+
+    function buildTicks(){
+      const values = [22,20,18,16,14,12,10,8,6,4,2,0];
+      tickColumn.innerHTML = values.map(v => `<div class="tick">${v}&Prime;</div>`).join('');
+    }
+
+    function buildAnchors(){
+      anchorColumn.innerHTML = anchors.filter(a => a.label).map(a => {
+        const top = `${(1 - inchesToPercent(a.inches)) * 100}%`;
+        return `<div class="anchor-mark ${a.label === "R-49" || a.label === "R-60" ? "ideal" : ""}" style="top:${top}"><span class="anchor-pill">${a.label}</span></div>`;
+      }).join('');
+    }
+
+    function applyStoredTheme(){
+      const stored = localStorage.getItem('insulation-visualizer-theme');
+      const theme = stored || 'dark';
+      document.body.dataset.theme = theme;
+      themeLabel.textContent = theme === 'dark' ? 'Dark mode' : 'Light mode';
+      themeIcon.innerHTML = theme === 'dark'
+        ? '<path d="M21 12.79A9 9 0 1 1 11.21 3c0 .28 0 .56.02.83A7 7 0 0 0 20.17 12c.27.01.55.01.83 0Z"></path>'
+        : '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"></path>';
+    }
+
+    function toggleTheme(){
+      const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.body.dataset.theme = next;
+      localStorage.setItem('insulation-visualizer-theme', next);
+      applyStoredTheme();
+      updateReadout();
+    }
+
+    themeToggle.addEventListener('click', toggleTheme);
+    jumpTarget.addEventListener('click', () => setHandleFromInches(IDEAL_INCHES));
+    track.addEventListener('pointerdown', onPointerDown);
+    track.addEventListener('pointermove', onPointerMove);
+    track.addEventListener('pointerup', onPointerUp);
+    track.addEventListener('pointercancel', onPointerUp);
+    track.addEventListener('pointerleave', onPointerUp);
+
+    track.addEventListener('keydown', event => {
+      let next = currentInches;
+      if (event.key === 'ArrowUp' || event.key === 'ArrowRight') next += 0.5;
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') next -= 0.5;
+      else if (event.key === 'PageUp') next += 2;
+      else if (event.key === 'PageDown') next -= 2;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = MAX_INCHES;
+      else return;
+      event.preventDefault();
+      setHandleFromInches(roundToTenth(next));
+    });
+
+    window.addEventListener('resize', () => {
+      setHandleFromInches(currentInches);
+    });
+
+    buildTicks();
+    buildAnchors();
+    applyStoredTheme();
+    requestAnimationFrame(() => {
+      setHandleFromInches(DEFAULT_INCHES);
+    });
+  </script>
+</body>
+</html>
